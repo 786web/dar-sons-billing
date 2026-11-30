@@ -30,7 +30,7 @@
   <p style="text-align:center;font-size:12px;margin-top:16px"><span id="authSwitchText">New here?</span> <button type="button" id="authSwitchButton" style="border:0;background:none;color:#315be8;font-weight:700;cursor:pointer;padding:4px"><span id="authSwitch">Create account</span></button></p>
  </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src=\'https://unpkg.com/@supabase/supabase-js@2\'"></script>
 <script>
 const SUPABASE_URL="https://fmmswpnqdlhgqgnwzzbk.supabase.co";const SUPABASE_KEY="sb_publishable_pAn5Hblvak06cqJEW7ukEw_qhc-GrwW";let sb=null,currentUser=null,authMode="signin",syncTimer=null;
 const KEY='darsons_business_v1';const blank={products:[],customers:[],invoices:[],payments:[],stockMoves:[],expenses:[],returns:[],cashClosings:[],settings:{name:'DAR SONS & COMPANY',address:'',phone:'',email:'',currency:'PKR',footer:'Shukriya',logo:''}};let db=load(),page='dashboard',cart=[],urduMode=false,editingProductId='';
@@ -98,8 +98,8 @@ async function enterWorkspace(){const out=document.getElementById("authError");t
 async function signOut(){await sb.auth.signOut();currentUser=null;document.getElementById("authGate").style.display="flex"}
 async function initAuth(){const out=document.getElementById("authError");try{if(!window.supabase||!window.supabase.createClient){out.textContent="Could not load the sign-in service. Check your internet connection, then refresh.";return}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){currentUser=data.session.user;await enterWorkspace()}else{document.getElementById("authGate").style.display="flex"}sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&!currentUser){currentUser=session.user;setTimeout(()=>enterWorkspace(),0)}if(event==="SIGNED_OUT"){currentUser=null;document.getElementById("authGate").style.display="flex"}})}catch(err){out.textContent="Sign-in initialization failed: "+(err?.message||"Refresh the page and try again.")}}
 
-document.getElementById("authSwitchButton").addEventListener("click",toggleAuthMode);
-document.getElementById("authSubmit").addEventListener("click",submitAuth);
+document.getElementById("authSwitchButton").onclick=toggleAuthMode;
+document.getElementById("authSubmit").onclick=submitAuth;
 document.getElementById("authPassword").addEventListener("keydown",e=>{if(e.key==="Enter")submitAuth()});
 initAuth();
 </script></body></html>
