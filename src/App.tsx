@@ -43,7 +43,7 @@ function App(){
   if(!lines.length){alert("Please add products to your cart first.");return;}
   if(!customer.trim()||!phone.trim()){alert("Please enter your name and phone number.");return;}
   const message=`*NEW ORDER — DAR SON AND COMPANY*\n\nCustomer: ${customer}\nPhone: ${phone}\n\n*Order Details*\n${lines.join("\n")}\n\n*Estimated Total: ${total>0?money(total):"To be confirmed"}*\n\nNotes: ${notes||"None"}\n\nPlease confirm availability and final amount. Thank you.`;
-  window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  window.open("https://wa.me/923201479979?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
  };
  return <div className="order-app">
   <div className="order-top"><div className="order-wrap"><span>Wholesale supply made simple</span><span>Orders accepted on WhatsApp</span></div></div>
