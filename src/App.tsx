@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Minus, Plus, Search, ShoppingCart, Trash2, Package, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowRight, Minus, Plus, Search, ShoppingCart, Trash2, Package, MessageCircle } from "lucide-react";
 
 type Product = { id:string; name:string; price:number; unit:string; image:string; category:string };
 const IMG = {
