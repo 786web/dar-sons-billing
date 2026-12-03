@@ -58,11 +58,54 @@ function App(){
  const add=(id:string)=>setCart(old=>({...old,[id]:(old[id]||0)+1}));
  const change=(id:string,n:number)=>setCart(old=>{const next={...old};if(n<=0)delete next[id];else next[id]=n;return next;});
  const sendOrder=()=>{
-  const lines=PRODUCTS.filter(p=>cart[p.id]).map(p=>`• ${p.name} — ${cart[p.id]} ${p.unit} × ${money(p.price)} = ${money(p.price*cart[p.id])}`);
-  if(!lines.length){alert("Please add products to your cart first.");return;}
+  const selected=PRODUCTS.filter(p=>cart[p.id]);
+  if(!selected.length){alert("Please add products to your cart first.");return;}
   if(!customer.trim()||!phone.trim()){alert("Please enter your name and phone number.");return;}
-  const message=`*NEW ORDER — DAR SONS & COMPANY*\n\nCustomer: ${customer}\nPhone: ${phone}\n\n*Order Details*\n${lines.join("\n")}\n\n*Estimated Total: ${money(total)}*\n\nNote: ${notes||"None"}\n\nPlease confirm stock and final wholesale rate. Thank you.`;
-  window.open("https://wa.me/923201479979?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  const orderId="DS-"+Date.now().toString().slice(-8);
+  const date=new Date().toLocaleString("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"});
+  const lines=selected.map((p,i)=>`${i+1}. ${p.name}\n   ${cart[p.id]} ${p.unit} × ${money(p.price)} = *${money(p.price*cart[p.id])}*`);
+  const message=[
+   "*DAR SONS & COMPANY*",
+   "*WHOLESALE ORDER / BILL*",
+   "━━━━━━━━━━━━━━━━━━━━",
+   `Order No: ${orderId}`,
+   `Date: ${date}`,
+   "━━━━━━━━━━━━━━━━━━━━",
+   "*CUSTOMER DETAILS*",
+   `Name: ${customer.trim()}`,
+   `Phone: ${phone.trim()}`,
+   "━━━━━━━━━━━━━━━━━━━━",
+   "*ORDER ITEMS*",
+   ...lines,
+   "━━━━━━━━━━━━━━━━━━━━",
+   `*TOTAL ITEMS: ${count}*`,
+   `*ESTIMATED BILL: ${money(total)}*`,
+   "━━━━━━━━━━━━━━━━━━━━",
+   `Note: ${notes.trim()||"None"}`,
+   "",
+   "Please confirm product availability and final wholesale rates.",
+   "Thank you for shopping with Dar Sons & Company."
+  ].join("\n");
+  const whatsappUrl="https://wa.me/923201479979?text="+encodeURIComponent(message);
+  window.open(whatsappUrl,"_blank","noopener,noreferrer");
+  const supabaseUrl=import.meta.env.VITE_SUPABASE_URL;
+  const supabaseKey=import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if(supabaseUrl&&supabaseKey){
+   fetch(supabaseUrl+"/rest/v1/storefront_orders",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":supabaseKey,"Authorization":"Bearer "+supabaseKey,"Prefer":"return=minimal"},
+    body:JSON.stringify({
+     customer_name:customer.trim(),
+     phone:phone.trim(),
+     notes:notes.trim()||null,
+     items:selected.map(p=>({product_id:p.id,name:p.name,quantity:cart[p.id],unit:p.unit,unit_price:p.price,line_total:p.price*cart[p.id]})),
+     total:total,
+     status:"new"
+    })
+   }).then(response=>{
+    if(!response.ok) response.text().then(detail=>console.error("Order database save failed:",detail));
+   }).catch(error=>console.error("Order database save failed:",error));
+  }
  };
  return <div className="order-app">
   <div className="order-top"><div className="order-wrap"><span>Wholesale supply made simple</span><span>WhatsApp orders: +92 320 1479979</span></div></div>
