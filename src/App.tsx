@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import VoiceOrderAssistant from "./VoiceOrderAssistant";
 import { ArrowRight, Minus, Plus, Search, ShoppingCart, Trash2, Package, MessageCircle } from "lucide-react";
 
