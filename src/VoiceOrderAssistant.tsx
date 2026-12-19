@@ -30,7 +30,6 @@ const questions = [
 ] as const;
 
 export default function VoiceOrderAssistant(props: Props) {
-  const [step,setStep]=useState(-1);
   const [message,setMessage]=useState("Catalogue mein aap ki madad ke liye voice assistant tayyar hai.");
   const [listening,setListening]=useState(false);
   const [finished,setFinished]=useState(false);
@@ -59,12 +58,12 @@ export default function VoiceOrderAssistant(props: Props) {
   };
   const askQuestion=(index:number)=>{
     if(index>=questions.length){
-      setStep(index);setFinished(true);
+      setFinished(true);
       const summary=[props.name,props.phone,props.address,props.transport].filter(Boolean).join(", ");
       setMessage("Aap ki details form mein bhar di gayi hain: "+summary);
       speak("Aap ki maloomat form mein bhar di gayi hain. Barah e karam check kar lein aur phir WhatsApp par order bhejein.");return;
     }
-    setStep(index);setMessage(questions[index].prompt);
+    setMessage(questions[index].prompt);
     speak(questions[index].prompt,()=>listen(answer=>{
       if(!answer){setMessage("Jawab samajh nahi aaya. Dobara koshish karein.");return;}
       if(index===0)props.setName(answer);
@@ -98,7 +97,7 @@ export default function VoiceOrderAssistant(props: Props) {
     <div className="order-voice-actions">
       {!started && props.page==="cart" && <button type="button" onClick={beginDetails}><Mic size={17}/> Voice se details bharein</button>}
       {listening && <button type="button" className="order-voice-stop" onClick={()=>{recognitionRef.current?.stop();setListening(false);}}><MicOff size={16}/> Stop</button>}
-      {finished && <button type="button" onClick={()=>{setStep(-1);setFinished(false);setStarted(false);beginDetails();}}>Dobara shuru karein</button>}
+      {finished && <button type="button" onClick={()=>{setFinished(false);setStarted(false);beginDetails();}}>Dobara shuru karein</button>}
     </div>
   </section>;
 }
