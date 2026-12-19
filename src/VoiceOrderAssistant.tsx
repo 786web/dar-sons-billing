@@ -23,14 +23,14 @@ type Recognition = {
 };
 type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
 const questions = [
-  { key: "name", prompt: "Aap ka naam kya hai?" },
-  { key: "phone", prompt: "Aap ka phone number kya hai?" },
-  { key: "address", prompt: "Aap ka complete address kya hai?" },
-  { key: "transport", prompt: "Aap kis transport ke zariye maal mangwana chahte hain? Transport ka naam batayein." },
+  { key: "name", prompt: "براہِ کرم اپنا نام بتائیے۔" },
+  { key: "phone", prompt: "اب اپنا موبائل نمبر بتائیے۔" },
+  { key: "address", prompt: "براہِ کرم اپنا مکمل پتہ بتائیے۔" },
+  { key: "transport", prompt: "آپ کس ٹرانسپورٹ کے ذریعے سامان منگوانا چاہیں گے؟ ٹرانسپورٹ کا نام بتائیے۔" },
 ] as const;
 
 export default function VoiceOrderAssistant(props: Props) {
-  const [message,setMessage]=useState("Catalogue mein aap ki madad ke liye voice assistant tayyar hai.");
+  const [message,setMessage]=useState("کیٹلاگ میں آپ کی مدد کے لیے وائس اسسٹنٹ تیار ہے۔");
   const [listening,setListening]=useState(false);
   const [finished,setFinished]=useState(false);
   const [declined,setDeclined]=useState(false);
@@ -50,7 +50,7 @@ export default function VoiceOrderAssistant(props: Props) {
         ||voices.find(v=>/urdu/i.test(v.name))
         ||voices.find(v=>v.lang.toLowerCase()==="hi-in");
       if(voice){u.voice=voice;u.lang=voice.lang;} else u.lang="ur-PK";
-      u.rate=0.9; u.pitch=1; u.volume=1;
+      u.rate=0.92; u.pitch=0.98; u.volume=1;
       if(onEnd)u.onend=onEnd;
       synth.speak(u);
     };
@@ -78,8 +78,8 @@ export default function VoiceOrderAssistant(props: Props) {
   const askQuestion=(index:number,fromClick=false)=>{
     if(index>=questions.length){
       setFinished(true);setShowChoice(false);
-      setMessage("Aap ki details form mein bhar di gayi hain. Barah-e-karam check kar lein.");
-      speak("Aap ki maloomat form mein bhar di gayi hain. Barah e karam check kar lein aur phir WhatsApp par order bhejein.");return;
+      setMessage("آپ کی تفصیلات فارم میں درج کر دی گئی ہیں۔ براہِ کرم انہیں چیک کر لیں۔");
+      speak("آپ کی معلومات فارم میں درج کر دی گئی ہیں۔ براہِ کرم انہیں چیک کر لیں، پھر واٹس ایپ پر اپنا آرڈر بھیج دیں۔");return;
     }
     const prompt=questions[index].prompt;
     setMessage(prompt);
@@ -97,12 +97,12 @@ export default function VoiceOrderAssistant(props: Props) {
     } else speak(prompt,()=>listen(onAnswer));
   };
   const beginDetails=(fromClick=true)=>{setDeclined(false);setFinished(false);setStarted(true);setShowChoice(false);askQuestion(0,fromClick);};
-  const decline=()=>{recognitionRef.current?.stop();setListening(false);setDeclined(true);setShowChoice(false);setMessage("Theek hai. Aap khud form fill kar sakte hain.");speak("Theek hai. Aap khud form fill kar sakte hain. Allah Hafiz.");};
+  const decline=()=>{recognitionRef.current?.stop();setListening(false);setDeclined(true);setShowChoice(false);setMessage("Theek hai. Aap khud form fill kar sakte hain.");speak("ٹھیک ہے۔ آپ خود فارم پُر کر سکتے ہیں۔ اللہ حافظ۔");};
   useEffect(()=>{
     if(!props.active)return;
     if(props.page==="products" && pageRef.current!=="products" && !started && !declined){
       pageRef.current="products";setShowChoice(true);
-      const prompt="Assalam o Alaikum. Kya aap chahte hain ke main aap ka order form bharne mein madad karoon? Ji ya nahi kahein.";
+      const prompt="السلام علیکم! کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟ جی یا نہیں بتائیے۔";
       setMessage(prompt);
       speak(prompt,()=>listen(answer=>{
         const normalized=answer.toLowerCase();
