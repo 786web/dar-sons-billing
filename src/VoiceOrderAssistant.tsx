@@ -100,15 +100,9 @@ export default function VoiceOrderAssistant(props: Props) {
   useEffect(()=>{
     if(!props.active)return;
     if(props.page==="products" && pageRef.current!=="products" && !started && !declined){
-      pageRef.current="products";setShowChoice(true);
-      const prompt="السلام علیکم! کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟ جی یا نہیں بتائیے۔";
-      setMessage(prompt);
-      speak(prompt,()=>listen(answer=>{
-        const normalized=answer.toLowerCase();
-        if(/nahi|nahin|no|khud|نہیں/.test(normalized))decline();
-        else if(/haan|han|ji|yes|جی|ہاں/.test(normalized))beginDetails(false);
-        else {setMessage("Maazrat, samajh nahi aaya. Neeche Ji ya Nahi ka button dabayein.");setShowChoice(true);}
-      }));
+      pageRef.current="products";
+      setShowChoice(true);
+      setMessage("السلام علیکم! کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟");
     }
     if(props.page==="home"){pageRef.current="home";setShowChoice(false);}
   },[props.active,props.page]);
