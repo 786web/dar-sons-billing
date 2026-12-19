@@ -56,7 +56,7 @@ export default function VoiceOrderAssistant(props: Props) {
     if(synth.getVoices().length)speakNow();
     else {
       let done=false;
-      const fallback=window.setTimeout(()=>{if(!done){done=true;speakNow();}},1200);
+      const fallback=window.setTimeout(()=>{if(!done){done=true;speakNow();}},150);
       synth.onvoiceschanged=()=>{if(!done){done=true;window.clearTimeout(fallback);synth.onvoiceschanged=null;speakNow();}};
     }
   };
@@ -117,7 +117,10 @@ export default function VoiceOrderAssistant(props: Props) {
     if(props.page==="products" && pageRef.current!=="products" && !started && !declined){
       pageRef.current="products";
       setShowChoice(true);
-      setMessage("السلام علیکم! کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟");
+      const greeting="السلام علیکم! کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟";
+      setMessage(greeting);
+      // The catalogue button click is a user gesture, so speak immediately on entry.
+      speak(greeting);
     }
     if(props.page==="home"){pageRef.current="home";setShowChoice(false);}
   },[props.active,props.page]);
