@@ -114,7 +114,7 @@ export default function VoiceOrderAssistant(props: Props) {
       {showChoice && <><button type="button" style={buttonStyle} onClick={()=>beginDetails()}><Mic size={16}/> Ji, madad karein</button><button type="button" style={buttonStyle} onClick={decline}>Nahi, main khud bharunga</button></>}
       {started && !finished && !listening && <button type="button" style={buttonStyle} onClick={()=>{const idx=questions.findIndex(q=>q.prompt===message);askQuestion(Math.max(0,idx));}}><Mic size={16}/> Dobara bolne ke liye tap karein</button>}
       {listening && <button type="button" className="order-voice-stop" onClick={()=>{recognitionRef.current?.stop();setListening(false);}}><MicOff size={16}/> Stop</button>}
-      {finished && <button type="button" style={buttonStyle} onClick={()=>beginDetails(true)}>Dobara shuru karein</button>}
+      {finished && <button type="button" style={buttonStyle} onClick={()=>beginDetails()}>Dobara shuru karein</button>}
     </div>
   </section>;
 }
