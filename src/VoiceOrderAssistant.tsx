@@ -39,10 +39,28 @@ export default function VoiceOrderAssistant(props: Props) {
   const pageRef=useRef<"home"|"products"|"cart">("home");
   const speak=(text:string,onEnd?:()=>void)=>{
     if(!("speechSynthesis" in window)){onEnd?.();return;}
-    window.speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text); u.lang="ur-PK"; u.rate=0.9;
-    if(onEnd)u.onend=onEnd;
-    window.speechSynthesis.speak(u);
+    const synth=window.speechSynthesis;
+    synth.cancel();
+    const speakNow=()=>{
+      const u=new SpeechSynthesisUtterance(text);
+      const voices=synth.getVoices();
+      const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")
+        ||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))
+        ||voices.find(v=>/urdu/i.test(v.name))
+        ||voices.find(v=>v.lang.toLowerCase()==="hi-in");
+      if(voice){u.voice=voice;u.lang=voice.lang;}
+      else u.lang="ur-PK";
+      u.rate=0.88;
+      u.pitch=1;
+      u.volume=1;
+      if(onEnd)u.onend=onEnd;
+      synth.speak(u);
+    };
+    if(synth.getVoices().length)speakNow();
+    else {
+      const fallback=window.setTimeout(speakNow,700);
+      synth.onvoiceschanged=()=>{window.clearTimeout(fallback);synth.onvoiceschanged=null;speakNow();};
+    }
   };
   const makeRecognition=()=> {
     const C=(window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition;
