@@ -42,6 +42,9 @@ export default function VoiceOrderAssistant(props: Props) {
     if(!("speechSynthesis" in window)){onEnd?.();return;}
     const synth=window.speechSynthesis;
     const speakNow=()=>{
+      // Clear stale queued speech and wake Android Chrome's speech engine.
+      synth.cancel();
+      synth.resume();
       const u=new SpeechSynthesisUtterance(text);
       const voices=synth.getVoices();
       const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")
@@ -53,12 +56,10 @@ export default function VoiceOrderAssistant(props: Props) {
       u.onerror=()=>{onEnd?.();};
       synth.speak(u);
     };
-    if(synth.getVoices().length)speakNow();
-    else {
-      let done=false;
-      const fallback=window.setTimeout(()=>{if(!done){done=true;speakNow();}},150);
-      synth.onvoiceschanged=()=>{if(!done){done=true;window.clearTimeout(fallback);synth.onvoiceschanged=null;speakNow();}};
-    }
+    // Do not wait for voiceschanged; Android may delay that event.
+    // Use Urdu locale immediately and select an Urdu voice when already available.
+    synth.getVoices();
+    speakNow();
   };
   const listen=(handler:(answer:string)=>void)=>{
     const C=(window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition;
@@ -113,6 +114,11 @@ export default function VoiceOrderAssistant(props: Props) {
   const beginDetails=()=>{setDeclined(false);setFinished(false);setStarted(true);setShowChoice(false);askQuestion(0);};
   const decline=()=>{recognitionRef.current?.stop();setListening(false);setDeclined(true);setShowChoice(false);setMessage("Theek hai. Aap khud form fill kar sakte hain.");speak("ٹھیک ہے۔ آپ خود فارم پُر کر سکتے ہیں۔ اللہ حافظ۔");};
   useEffect(()=>{
+    if("speechSynthesis" in window){
+      // Warm up the speech service early so the first greeting is not delayed.
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.resume();
+    }
     if(!props.active)return;
     if(props.page==="products" && pageRef.current!=="products" && !started && !declined){
       pageRef.current="products";
