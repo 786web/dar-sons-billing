@@ -83,6 +83,7 @@ function App(){
   const orderId="DS-"+Date.now().toString().slice(-8);
   const date=new Date().toLocaleString("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"});
   const lines=selected.map((p,i)=>`${i+1}. ${p.name}\n   ${cart[p.id]} ${p.unit} × ${money(p.price)} = *${money(p.price*cart[p.id])}*`);
+  const discountAmount=Math.min(total,Math.max(0,discount));
   const message=[
    "*DAR SONS & COMPANY*",
    "*WHOLESALE ORDER / BILL*",
@@ -100,7 +101,10 @@ function App(){
    ...lines,
    "━━━━━━━━━━━━━━━━━━━━",
    `*TOTAL ITEMS: ${count}*`,
-   `Subtotal: ${money(total)}`,\n   `Discount: -${money(discountAmount)}`,\n   `*GRAND TOTAL: ${money(total-discountAmount)}*`,\n   `Payment method: ${paymentMethod}`,
+   `Subtotal: ${money(total)}`,
+   `Discount: -${money(discountAmount)}`,
+   `*GRAND TOTAL: ${money(total-discountAmount)}*`,
+   `Payment method: ${paymentMethod}`,
    "━━━━━━━━━━━━━━━━━━━━",
    `Note: ${notes.trim()||"None"}`,
    "",
