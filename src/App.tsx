@@ -57,7 +57,7 @@ function App(){
  const [discount,setDiscount]=useState(0);
  const [paymentMethod,setPaymentMethod]=useState("Cash");
  const [voiceGreetingDone,setVoiceGreetingDone]=useState(false);
- useEffect(()=>{ if(!voiceGreetingDone){ const t=window.setTimeout(()=>{ if("speechSynthesis" in window){ const u=new SpeechSynthesisUtterance("Assalam o Alaikum. Welcome to Dar and Sons."); u.lang="ur-PK"; window.speechSynthesis.speak(u); } setVoiceGreetingDone(true); },500); return ()=>window.clearTimeout(t); } },[voiceGreetingDone]);
+ useEffect(()=>{ if(!voiceGreetingDone){ const t=window.setTimeout(()=>{ if("speechSynthesis" in window){ const synth=window.speechSynthesis; const speakGreeting=()=>{ const u=new SpeechSynthesisUtterance("Assalam o Alaikum. Welcome to Dar and Sons."); const voices=synth.getVoices(); const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name))||voices.find(v=>v.lang.toLowerCase()==="hi-in"); if(voice){u.voice=voice;u.lang=voice.lang;}else{u.lang="ur-PK";} u.rate=0.88;u.pitch=1;u.volume=1;synth.speak(u); }; if(synth.getVoices().length)speakGreeting();else{const fallback=window.setTimeout(speakGreeting,700);synth.onvoiceschanged=()=>{window.clearTimeout(fallback);synth.onvoiceschanged=null;speakGreeting();};} } setVoiceGreetingDone(true); },500); return ()=>window.clearTimeout(t); } },[voiceGreetingDone]);
  const [mobile,setMobile]=useState(false);
  const items=useMemo(()=>PRODUCTS.filter(p=>(p.name.toLowerCase().includes(search.toLowerCase())||p.category.toLowerCase().includes(search.toLowerCase()))&&(category==="All products"||p.category===category)),[search,category]);
  const count=Object.values(cart).reduce((a,b)=>a+b,0);
