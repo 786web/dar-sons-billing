@@ -56,27 +56,6 @@ function App(){
  const [notes,setNotes]=useState("");
  const [discount,setDiscount]=useState(0);
  const [paymentMethod,setPaymentMethod]=useState("Cash");
- const welcomeAttemptedRef=useRef(false);
- const speakWelcome=()=>{
-  if(!("speechSynthesis" in window)||welcomeAttemptedRef.current)return;
-  // Lock immediately so timers, voice events, or taps can never repeat the greeting.
-  welcomeAttemptedRef.current=true;
-  const synth=window.speechSynthesis;
-  const utterance=new SpeechSynthesisUtterance("السلام علیکم دوستو! دار سنز اینڈ کمپنی میں آپ کو خوش آمدید کہتے ہیں۔");
-  const voices=synth.getVoices();
-  const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name));
-  if(voice){utterance.voice=voice;utterance.lang=voice.lang;}else{utterance.lang="ur-PK";}
-  utterance.rate=0.90;utterance.pitch=1.02;utterance.volume=1;
-  synth.cancel();
-  synth.resume();
-  synth.speak(utterance);
- };
- useEffect(()=>{
-  if(!("speechSynthesis" in window))return;
-  // One welcome attempt per page load; no retries on voice events or user taps.
-  const timer=window.setTimeout(speakWelcome,500);
-  return ()=>window.clearTimeout(timer);
- },[]);
  const [mobile,setMobile]=useState(false);
  const items=useMemo(()=>PRODUCTS.filter(p=>(p.name.toLowerCase().includes(search.toLowerCase())||p.category.toLowerCase().includes(search.toLowerCase()))&&(category==="All products"||p.category===category)),[search,category]);
  const count=Object.values(cart).reduce((a,b)=>a+b,0);
