@@ -45,18 +45,19 @@ export default function VoiceOrderAssistant(props: Props) {
     if(!("speechSynthesis" in window)){onEnd?.();return;}
     const synth=window.speechSynthesis;
     const speakNow=()=>{
-      // Clear stale queued speech and wake Android Chrome's speech engine.
-      synth.cancel();
+      // Only cancel an active utterance; unconditional cancel can stall Android TTS.
+      if(synth.speaking || synth.pending) synth.cancel();
       synth.resume();
       const u=new SpeechSynthesisUtterance(text);
       const voices=synth.getVoices();
       const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")
         ||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))
-        ||voices.find(v=>/urdu/i.test(v.name));
+        ||voices.find(v=>/urdu/i.test(v.name))
+        ||voices.find(v=>v.lang.toLowerCase().startsWith("hi"));
       if(voice){u.voice=voice;u.lang=voice.lang;} else u.lang="ur-PK";
       u.rate=0.90; u.pitch=1.02; u.volume=1;
       if(onEnd)u.onend=onEnd;
-      u.onerror=()=>{onEnd?.();};
+      u.onerror=()=>{setMessage("Phone mein Urdu text-to-speech voice available nahi ya speech blocked hai. Android Settings mein Text-to-speech voice install karein, phir Greeting sunen dabayein.");onEnd?.();};
       synth.speak(u);
     };
     // Do not wait for voiceschanged; Android may delay that event.
