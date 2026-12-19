@@ -36,6 +36,9 @@ export default function VoiceOrderAssistant(props: Props) {
   const [declined,setDeclined]=useState(false);
   const [started,setStarted]=useState(false);
   const [showChoice,setShowChoice]=useState(false);
+  const [greetingPlayed,setGreetingPlayed]=useState(false);
+  const micReadyRef=useRef(false);
+  const promptFinishedRef=useRef(false);
   const recognitionRef=useRef<Recognition|null>(null);
   const pageRef=useRef<"home"|"products"|"cart">("home");
   const speak=(text:string,onEnd?:()=>void)=>{
@@ -75,7 +78,7 @@ export default function VoiceOrderAssistant(props: Props) {
       setListening(false);setMessage("Microphone start nahi hua. Browser permission allow karein ya form manually fill karein.");return false;
     }
   };
-  const askQuestion=(index:number)=>{
+  const askQuestion=(index:number, speakPrompt=true)=>{
     if(index>=questions.length){
       setFinished(true);setShowChoice(false);
       setMessage("آپ کی تفصیلات فارم میں درج کر دی گئی ہیں۔ براہِ کرم انہیں چیک کر لیں۔");
@@ -109,17 +112,26 @@ export default function VoiceOrderAssistant(props: Props) {
     };
     // Speak the question first; start listening only after the prompt finishes.
     // This avoids the microphone capturing the assistant's own voice.
-    speak(prompt,()=>listen(onAnswer));
+    if(speakPrompt)speak(prompt,()=>listen(onAnswer)); else listen(onAnswer);
   };
   const beginDetails=async()=>{
     setDeclined(false);setFinished(false);setShowChoice(false);
     // Explicitly request microphone permission from this user tap before voice capture.
     if(!navigator.mediaDevices?.getUserMedia){setMessage("Is browser mein microphone permission available nahi. Chrome mein website khol kar dobara koshish karein.");return;}
     try{
+      // Speak synchronously from the visitor tap; browser autoplay policies may block
+      // speech first requested after awaiting microphone permission.
+      micReadyRef.current=false;
+      promptFinishedRef.current=false;
+      speak(questions[0].prompt,()=>{
+        promptFinishedRef.current=true;
+        if(micReadyRef.current)askQuestion(0,false);
+      });
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});
       stream.getTracks().forEach(track=>track.stop());
       setStarted(true);
-      askQuestion(0);
+      micReadyRef.current=true;
+      if(promptFinishedRef.current)askQuestion(0,false);
     }catch(error){
       setStarted(false);
       const denied=error instanceof DOMException && (error.name==="NotAllowedError"||error.name==="PermissionDeniedError");
@@ -140,8 +152,8 @@ export default function VoiceOrderAssistant(props: Props) {
       setShowChoice(true);
       const greeting="السلام علیکم! کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟";
       setMessage(greeting);
-      // The catalogue button click is a user gesture, so speak immediately on entry.
-      speak(greeting);
+      setGreetingPlayed(false);
+      // React effects are not user gestures; the visitor can tap the greeting control.
     }
     if(props.page==="home"){pageRef.current="home";setShowChoice(false);}
   },[props.active,props.page]);
@@ -151,7 +163,7 @@ export default function VoiceOrderAssistant(props: Props) {
   return <section className="order-voice-assistant" aria-label="Roman Urdu voice order assistant">
     <div className="order-voice-copy"><span><Volume2 size={16}/> ROMAN URDU VOICE ASSISTANT</span><p>{message}</p><small>Jawabat checkout form mein fill honge. Aap har detail manually edit bhi kar sakte hain.</small></div>
     <div className="order-voice-actions">
-      {showChoice && <><button type="button" style={buttonStyle} onClick={()=>beginDetails()}><Mic size={16}/> Ji, madad karein</button><button type="button" style={buttonStyle} onClick={decline}>Nahi, main khud bharunga</button></>}
+      {showChoice && <><button type="button" style={buttonStyle} onClick={()=>{if(!greetingPlayed){speak(message);setGreetingPlayed(true);}}}><Volume2 size={16}/> Greeting sunen</button><button type="button" style={buttonStyle} onClick={()=>beginDetails()}><Mic size={16}/> Ji, madad karein</button><button type="button" style={buttonStyle} onClick={decline}>Nahi, main khud bharunga</button></>}
       {started && !finished && !listening && <button type="button" style={buttonStyle} onClick={()=>{const idx=questions.findIndex(q=>q.prompt===message);askQuestion(Math.max(0,idx));}}><Mic size={16}/> Dobara bolne ke liye tap karein</button>}
       {listening && <button type="button" className="order-voice-stop" onClick={()=>{recognitionRef.current?.stop();setListening(false);}}><MicOff size={16}/> Stop</button>}
       {finished && <button type="button" style={buttonStyle} onClick={()=>beginDetails()}>Dobara shuru karein</button>}
