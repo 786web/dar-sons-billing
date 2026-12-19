@@ -152,6 +152,12 @@ export default function VoiceOrderAssistant(props: Props) {
       setGreetingPlayed(false);
       // React effects are not user gestures; the visitor can tap the greeting control.
     }
+    if(props.page==="cart" && pageRef.current!=="cart" && !started && !declined){
+      pageRef.current="cart";
+      setShowChoice(true);
+      setGreetingPlayed(false);
+      setMessage("آپ کا سامان کارٹ میں شامل ہو گیا ہے۔ کیا میں آپ کی مدد کروں؟ میری مدد کریں پر کلک کریں، میں آپ سے تمام تفصیلات پوچھوں گا۔");
+    }
     if(props.page==="home"){pageRef.current="home";setShowChoice(false);}
   },[props.active,props.page]);
   useEffect(()=>()=>{recognitionRef.current?.stop();},[]);
@@ -160,7 +166,7 @@ export default function VoiceOrderAssistant(props: Props) {
   return <section className="order-voice-assistant" aria-label="Roman Urdu voice order assistant">
     <div className="order-voice-copy"><span><Volume2 size={16}/> ROMAN URDU VOICE ASSISTANT</span><p>{message}</p><small>Jawabat checkout form mein fill honge. Aap har detail manually edit bhi kar sakte hain.</small></div>
     <div className="order-voice-actions">
-      {showChoice && <><button type="button" style={buttonStyle} onClick={()=>{if(!greetingPlayed){speak(message);setGreetingPlayed(true);}}}><Volume2 size={16}/> Greeting sunen</button><button type="button" style={buttonStyle} onClick={()=>beginDetails()}><Mic size={16}/> Ji, madad karein</button><button type="button" style={buttonStyle} onClick={decline}>Nahi, main khud bharunga</button></>}
+      {showChoice && <><button type="button" style={buttonStyle} onClick={()=>{if(!greetingPlayed){speak(message);setGreetingPlayed(true);}}}><Volume2 size={16}/> Greeting sunen</button><button type="button" style={buttonStyle} onClick={()=>beginDetails()}><Mic size={16}/> Meri madad karein</button><button type="button" style={buttonStyle} onClick={decline}>Nahi, main khud bharunga</button></>}
       {started && !finished && !listening && <button type="button" style={buttonStyle} onClick={()=>{const idx=questions.findIndex(q=>q.prompt===message);askQuestion(Math.max(0,idx));}}><Mic size={16}/> Dobara bolne ke liye tap karein</button>}
       {listening && <button type="button" className="order-voice-stop" onClick={()=>{recognitionRef.current?.stop();setListening(false);}}><MicOff size={16}/> Stop</button>}
       {finished && <button type="button" style={buttonStyle} onClick={()=>beginDetails()}>Dobara shuru karein</button>}
