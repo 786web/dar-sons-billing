@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import VoiceOrderAssistant from "./VoiceOrderAssistant";
 import { ArrowRight, Minus, Plus, Search, ShoppingCart, Trash2, Package, MessageCircle } from "lucide-react";
 
@@ -56,49 +56,44 @@ function App(){
  const [notes,setNotes]=useState("");
  const [discount,setDiscount]=useState(0);
  const [paymentMethod,setPaymentMethod]=useState("Cash");
- const [voiceGreetingDone,setVoiceGreetingDone]=useState(false);
- useEffect(()=>{ 
-  if(voiceGreetingDone || !("speechSynthesis" in window)) return;
+ const welcomeStartedRef=useRef(false);
+ const welcomeFinishedRef=useRef(false);
+ const speakWelcome=()=>{
+  if(!("speechSynthesis" in window)||welcomeStartedRef.current||welcomeFinishedRef.current)return;
   const synth=window.speechSynthesis;
-  let completed=false;
-  let started=false;
-  let voicesTimer:number|undefined;
-  const speak=()=>{
-   if(completed) return;
-   synth.cancel();
-   const u=new SpeechSynthesisUtterance("السلام علیکم! دار سنز اینڈ کمپنی میں خوش آمدید۔ ہم آپ کی خریداری میں مدد کے لیے حاضر ہیں۔");
-   const voices=synth.getVoices();
-   const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name));
-   if(voice){u.voice=voice;u.lang=voice.lang;}else{u.lang="ur-PK";}
-   u.rate=0.90;u.pitch=1.02;u.volume=1;
-   u.onstart=()=>{started=true;};
-   u.onend=()=>{completed=true;setVoiceGreetingDone(true);};
-   u.onerror=()=>{started=false;};
-   synth.speak(u);
-  };
-  const initialTimer=window.setTimeout(()=>{
-   if(synth.getVoices().length) speak();
-   else voicesTimer=window.setTimeout(speak,900);
-  },650);
-  const unlock=()=>{
-   if(completed) return;
-   speak();
-   window.removeEventListener("pointerdown",unlock,true);
-   window.removeEventListener("touchstart",unlock,true);
-   window.removeEventListener("keydown",unlock,true);
-  };
-  window.addEventListener("pointerdown",unlock,true);
-  window.addEventListener("touchstart",unlock,true);
-  window.addEventListener("keydown",unlock,true);
+  const utterance=new SpeechSynthesisUtterance("السلام علیکم دوستو! دار سنز اینڈ کمپنی میں آپ کو خوش آمدید کہتے ہیں۔");
+  const voices=synth.getVoices();
+  const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name));
+  if(voice){utterance.voice=voice;utterance.lang=voice.lang;}else{utterance.lang="ur-PK";}
+  utterance.rate=0.90;utterance.pitch=1.02;utterance.volume=1;
+  utterance.onstart=()=>{welcomeStartedRef.current=true;};
+  utterance.onend=()=>{welcomeStartedRef.current=false;welcomeFinishedRef.current=true;};
+  utterance.onerror=()=>{welcomeStartedRef.current=false;};
+  synth.speak(utterance);
+ };
+ useEffect(()=>{
+  if(!("speechSynthesis" in window))return;
+  const synth=window.speechSynthesis;
+  const retryTimers:number[]=[];
+  // Try automatically as soon as the page and Urdu voices are ready.
+  const tryWelcome=()=>{if(!welcomeStartedRef.current&&!welcomeFinishedRef.current)speakWelcome();};
+  retryTimers.push(window.setTimeout(tryWelcome,500));
+  retryTimers.push(window.setTimeout(tryWelcome,1300));
+  retryTimers.push(window.setTimeout(tryWelcome,2400));
+  const onVoicesChanged=()=>tryWelcome();
+  const onFirstInteraction=()=>tryWelcome();
+  synth.addEventListener?.("voiceschanged",onVoicesChanged);
+  window.addEventListener("pointerdown",onFirstInteraction,true);
+  window.addEventListener("touchstart",onFirstInteraction,true);
+  window.addEventListener("keydown",onFirstInteraction,true);
   return ()=>{
-   window.clearTimeout(initialTimer);
-   if(voicesTimer) window.clearTimeout(voicesTimer);
-   window.removeEventListener("pointerdown",unlock,true);
-   window.removeEventListener("touchstart",unlock,true);
-   window.removeEventListener("keydown",unlock,true);
-   if(!completed && started) synth.cancel();
+   retryTimers.forEach(window.clearTimeout);
+   synth.removeEventListener?.("voiceschanged",onVoicesChanged);
+   window.removeEventListener("pointerdown",onFirstInteraction,true);
+   window.removeEventListener("touchstart",onFirstInteraction,true);
+   window.removeEventListener("keydown",onFirstInteraction,true);
   };
- },[voiceGreetingDone]);
+ },[]);
  const [mobile,setMobile]=useState(false);
  const items=useMemo(()=>PRODUCTS.filter(p=>(p.name.toLowerCase().includes(search.toLowerCase())||p.category.toLowerCase().includes(search.toLowerCase()))&&(category==="All products"||p.category===category)),[search,category]);
  const count=Object.values(cart).reduce((a,b)=>a+b,0);
@@ -106,11 +101,11 @@ function App(){
  const add=(id:string)=>setCart(old=>({...old,[id]:(old[id]||0)+1}));
  const change=(id:string,n:number)=>setCart(old=>{const next={...old};if(n<=0)delete next[id];else next[id]=n;return next;});
  const openCatalogue=()=>{
-  const prompt="السلام علیکم! کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟";
-  if("speechSynthesis" in window){
+  // Do not cancel or interrupt the opening welcome if it has not played yet.
+  if(!welcomeStartedRef.current&&!welcomeFinishedRef.current)speakWelcome();
+  else if("speechSynthesis" in window){
    const synth=window.speechSynthesis;
-   synth.cancel();
-   const utterance=new SpeechSynthesisUtterance(prompt);
+   const utterance=new SpeechSynthesisUtterance("کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟");
    const voices=synth.getVoices();
    const urduVoice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name));
    if(urduVoice){utterance.voice=urduVoice;utterance.lang=urduVoice.lang;}else{utterance.lang="ur-PK";}
