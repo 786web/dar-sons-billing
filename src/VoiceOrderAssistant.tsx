@@ -111,7 +111,22 @@ export default function VoiceOrderAssistant(props: Props) {
     // This avoids the microphone capturing the assistant's own voice.
     speak(prompt,()=>listen(onAnswer));
   };
-  const beginDetails=()=>{setDeclined(false);setFinished(false);setStarted(true);setShowChoice(false);askQuestion(0);};
+  const beginDetails=async()=>{
+    setDeclined(false);setFinished(false);setShowChoice(false);
+    // Explicitly request microphone permission from this user tap before voice capture.
+    if(!navigator.mediaDevices?.getUserMedia){setMessage("Is browser mein microphone permission available nahi. Chrome mein website khol kar dobara koshish karein.");return;}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      stream.getTracks().forEach(track=>track.stop());
+      setStarted(true);
+      askQuestion(0);
+    }catch(error){
+      setStarted(false);
+      const denied=error instanceof DOMException && (error.name==="NotAllowedError"||error.name==="PermissionDeniedError");
+      setMessage(denied?"Microphone permission allow nahi hui. Browser site settings mein Microphone ko Allow karein, phir dobara tap karein.":"Microphone start nahi hua. Browser permission check karke dobara koshish karein.");
+      setShowChoice(true);
+    }
+  };
   const decline=()=>{recognitionRef.current?.stop();setListening(false);setDeclined(true);setShowChoice(false);setMessage("Theek hai. Aap khud form fill kar sakte hain.");speak("ٹھیک ہے۔ آپ خود فارم پُر کر سکتے ہیں۔ اللہ حافظ۔");};
   useEffect(()=>{
     if("speechSynthesis" in window){
