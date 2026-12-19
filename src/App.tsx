@@ -56,43 +56,26 @@ function App(){
  const [notes,setNotes]=useState("");
  const [discount,setDiscount]=useState(0);
  const [paymentMethod,setPaymentMethod]=useState("Cash");
- const welcomeStartedRef=useRef(false);
- const welcomeFinishedRef=useRef(false);
+ const welcomeAttemptedRef=useRef(false);
  const speakWelcome=()=>{
-  if(!("speechSynthesis" in window)||welcomeStartedRef.current||welcomeFinishedRef.current)return;
+  if(!("speechSynthesis" in window)||welcomeAttemptedRef.current)return;
+  // Lock immediately so timers, voice events, or taps can never repeat the greeting.
+  welcomeAttemptedRef.current=true;
   const synth=window.speechSynthesis;
   const utterance=new SpeechSynthesisUtterance("السلام علیکم دوستو! دار سنز اینڈ کمپنی میں آپ کو خوش آمدید کہتے ہیں۔");
   const voices=synth.getVoices();
   const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name));
   if(voice){utterance.voice=voice;utterance.lang=voice.lang;}else{utterance.lang="ur-PK";}
   utterance.rate=0.90;utterance.pitch=1.02;utterance.volume=1;
-  utterance.onstart=()=>{welcomeStartedRef.current=true;};
-  utterance.onend=()=>{welcomeStartedRef.current=false;welcomeFinishedRef.current=true;};
-  utterance.onerror=()=>{welcomeStartedRef.current=false;};
+  synth.cancel();
+  synth.resume();
   synth.speak(utterance);
  };
  useEffect(()=>{
   if(!("speechSynthesis" in window))return;
-  const synth=window.speechSynthesis;
-  const retryTimers:number[]=[];
-  // Try automatically as soon as the page and Urdu voices are ready.
-  const tryWelcome=()=>{if(!welcomeStartedRef.current&&!welcomeFinishedRef.current)speakWelcome();};
-  retryTimers.push(window.setTimeout(tryWelcome,500));
-  retryTimers.push(window.setTimeout(tryWelcome,1300));
-  retryTimers.push(window.setTimeout(tryWelcome,2400));
-  const onVoicesChanged=()=>tryWelcome();
-  const onFirstInteraction=()=>tryWelcome();
-  synth.addEventListener?.("voiceschanged",onVoicesChanged);
-  window.addEventListener("pointerdown",onFirstInteraction,true);
-  window.addEventListener("touchstart",onFirstInteraction,true);
-  window.addEventListener("keydown",onFirstInteraction,true);
-  return ()=>{
-   retryTimers.forEach(window.clearTimeout);
-   synth.removeEventListener?.("voiceschanged",onVoicesChanged);
-   window.removeEventListener("pointerdown",onFirstInteraction,true);
-   window.removeEventListener("touchstart",onFirstInteraction,true);
-   window.removeEventListener("keydown",onFirstInteraction,true);
-  };
+  // One welcome attempt per page load; no retries on voice events or user taps.
+  const timer=window.setTimeout(speakWelcome,500);
+  return ()=>window.clearTimeout(timer);
  },[]);
  const [mobile,setMobile]=useState(false);
  const items=useMemo(()=>PRODUCTS.filter(p=>(p.name.toLowerCase().includes(search.toLowerCase())||p.category.toLowerCase().includes(search.toLowerCase()))&&(category==="All products"||p.category===category)),[search,category]);
