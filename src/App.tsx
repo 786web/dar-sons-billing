@@ -66,11 +66,11 @@ function App(){
   const speak=()=>{
    if(completed) return;
    synth.cancel();
-   const u=new SpeechSynthesisUtterance("Assalam o Alaikum. Welcome to Dar and Sons.");
+   const u=new SpeechSynthesisUtterance("السلام علیکم! دار سنز اینڈ کمپنی میں خوش آمدید۔ ہم آپ کی خریداری میں مدد کے لیے حاضر ہیں۔");
    const voices=synth.getVoices();
    const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name))||voices.find(v=>v.lang.toLowerCase()==="hi-in");
    if(voice){u.voice=voice;u.lang=voice.lang;}else{u.lang="ur-PK";}
-   u.rate=0.88;u.pitch=1;u.volume=1;
+   u.rate=0.92;u.pitch=0.98;u.volume=1;
    u.onstart=()=>{started=true;};
    u.onend=()=>{completed=true;setVoiceGreetingDone(true);};
    u.onerror=()=>{started=false;};
