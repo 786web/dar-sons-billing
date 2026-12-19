@@ -92,7 +92,6 @@ export default function VoiceOrderAssistant(props: Props) {
     setMessage(prompt);
     const onAnswer=(answer:string)=>{
       if(!answer){setMessage("Jawab samajh nahi aaya. Dobara koshish karein.");return;}
-      const field=questions[index].key;
       // Fill the form immediately; do not make the customer wait for a Gemini API round-trip.
       if(index===0)props.setName(answer);
       if(index===1)props.setPhone(answer);
