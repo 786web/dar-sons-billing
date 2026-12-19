@@ -48,6 +48,9 @@ export default function VoiceOrderAssistant(props: Props) {
       // Only cancel an active utterance; unconditional cancel can stall Android TTS.
       if(synth.speaking || synth.pending) synth.cancel();
       synth.resume();
+      let completed=false;
+      const finish=()=>{if(completed)return;completed=true;if(onEnd)onEnd();};
+      if(onEnd)window.setTimeout(finish,7000); // Android TTS can occasionally omit onend.
       const u=new SpeechSynthesisUtterance(text);
       const voices=synth.getVoices();
       const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")
@@ -55,9 +58,9 @@ export default function VoiceOrderAssistant(props: Props) {
         ||voices.find(v=>/urdu/i.test(v.name))
         ||voices.find(v=>v.lang.toLowerCase().startsWith("hi"));
       if(voice){u.voice=voice;u.lang=voice.lang;} else u.lang="ur-PK";
-      u.rate=0.90; u.pitch=1.02; u.volume=1;
-      if(onEnd)u.onend=onEnd;
-      u.onerror=()=>{setMessage("Phone mein Urdu text-to-speech voice available nahi ya speech blocked hai. Android Settings mein Text-to-speech voice install karein, phir Greeting sunen dabayein.");onEnd?.();};
+      u.rate=1.02; u.pitch=1.02; u.volume=1;
+      if(onEnd)u.onend=finish;
+      u.onerror=()=>{setMessage("Phone ki text-to-speech service ne awaaz play nahi ki. Android Settings mein Text-to-speech voice check karein.");finish();};
       synth.speak(u);
     };
     // Do not wait for voiceschanged; Android may delay that event.
@@ -87,31 +90,24 @@ export default function VoiceOrderAssistant(props: Props) {
     }
     const prompt=questions[index].prompt;
     setMessage(prompt);
-    const onAnswer=async(answer:string)=>{
+    const onAnswer=(answer:string)=>{
       if(!answer){setMessage("Jawab samajh nahi aaya. Dobara koshish karein.");return;}
       const field=questions[index].key;
-      try {
-        const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({field,answer})});
-        if(response.ok){
-          const data=await response.json();
-          const value=typeof data.value==="string"&&data.value.trim()?data.value.trim():answer;
-          if(index===0)props.setName(value);
-          if(index===1)props.setPhone(value);
-          if(index===2)props.setAddress(value);
-          if(index===3)props.setTransport(value);
-          const reply=typeof data.reply==="string"&&data.reply.trim()?data.reply:"Shukriya. Agli detail batayein.";
-          setMessage(reply); speak(reply,()=>window.setTimeout(()=>askQuestion(index+1),250));
-          return;
-        }
-      } catch {}
+      // Fill the form immediately; do not make the customer wait for a Gemini API round-trip.
       if(index===0)props.setName(answer);
       if(index===1)props.setPhone(answer);
       if(index===2)props.setAddress(answer);
       if(index===3)props.setTransport(answer);
-      const fallback="Shukriya. Agli detail batayein.";
-      setMessage(fallback); speak(fallback,()=>window.setTimeout(()=>askQuestion(index+1),250));
-    };
-    // Speak the question first; start listening only after the prompt finishes.
+      const replies=[
+        "Shukriya. Ab apna mobile number batayein.",
+        "Shukriya. Ab apna mukammal pata batayein.",
+        "Shukriya. Ab transport ka naam batayein.",
+        "Shukriya. Aapki tamam details form mein bhar di gayi hain."
+      ];
+      const reply=replies[index];
+      setMessage(reply);
+      speak(reply,()=>window.setTimeout(()=>askQuestion(index+1),120));
+    };    // Speak the question first; start listening only after the prompt finishes.
     // This avoids the microphone capturing the assistant's own voice.
     if(speakPrompt)speak(prompt,()=>listen(onAnswer)); else listen(onAnswer);
   };
