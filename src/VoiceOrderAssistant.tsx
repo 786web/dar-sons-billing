@@ -48,9 +48,10 @@ export default function VoiceOrderAssistant(props: Props) {
       const voice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")
         ||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))
         ||voices.find(v=>/urdu/i.test(v.name))
+        ||voices.find(v=>/google/i.test(v.name)&&v.lang.toLowerCase()==="hi-in")
         ||voices.find(v=>v.lang.toLowerCase()==="hi-in");
       if(voice){u.voice=voice;u.lang=voice.lang;} else u.lang="ur-PK";
-      u.rate=0.92; u.pitch=0.98; u.volume=1;
+      u.rate=0.96; u.pitch=1; u.volume=1;
       if(onEnd)u.onend=onEnd;
       synth.speak(u);
     };
