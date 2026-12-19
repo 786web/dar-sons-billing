@@ -37,7 +37,7 @@ export default function VoiceOrderAssistant(props: Props) {
   const [declined,setDeclined]=useState(false);
   const [started,setStarted]=useState(false);
   const recognitionRef=useRef<Recognition|null>(null);
-  const pageRef=useRef(props.page);
+  const pageRef=useRef<"home"|"products"|"cart">("home");
   const speak=(text:string,onEnd?:()=>void)=>{
     if(!("speechSynthesis" in window)){onEnd?.();return;}
     window.speechSynthesis.cancel();
