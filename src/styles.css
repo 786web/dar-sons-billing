@@ -21,3 +21,16 @@
 .order-cart-thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#f4f1ea}
 .order-footer-inner>a{font-size:11px;color:#e7c58d;text-decoration:none}
 @media(max-width:600px){.order-product-photo{height:130px}.order-category-pills{gap:7px}.order-category-pills button{font-size:10px;padding:8px 11px}.order-cart-thumb{width:52px;height:52px}.order-cart-row>strong{font-size:11px}}
+
+
+/* Roman Urdu voice checkout assistant */
+.order-voice-assistant{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;margin:0 0 18px;border:1px solid #e7d8bd;border-radius:10px;background:#fbf7ef}
+.order-voice-copy{min-width:0}
+.order-voice-copy>span{display:flex;align-items:center;gap:7px;color:#986c32;font-size:9px;font-weight:800;letter-spacing:.12em}
+.order-voice-copy p{margin:8px 0 4px;color:#243642;font-size:12px;font-weight:700;line-height:1.6}
+.order-voice-copy small{display:block;color:#7c8589;font-size:10px;line-height:1.5}
+.order-voice-actions{display:flex;flex-wrap:wrap;gap:7px;flex-shrink:0}
+.order-voice-actions button{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;border:0;border-radius:7px;background:#1b2b38;color:#fff;font-size:10px;font-weight:800}
+.order-voice-actions button:disabled{opacity:.65;cursor:wait}
+.order-voice-actions .order-voice-stop{background:#8d3d36}
+@media(max-width:600px){.order-voice-assistant{align-items:stretch;flex-direction:column}.order-voice-actions button{flex:1}}
