@@ -35,6 +35,7 @@ export default function VoiceOrderAssistant(props: Props) {
   const [finished,setFinished]=useState(false);
   const [declined,setDeclined]=useState(false);
   const [started,setStarted]=useState(false);
+  const [showChoice,setShowChoice]=useState(false);
   const recognitionRef=useRef<Recognition|null>(null);
   const pageRef=useRef<"home"|"products"|"cart">("home");
   const speak=(text:string,onEnd?:()=>void)=>{
@@ -48,74 +49,80 @@ export default function VoiceOrderAssistant(props: Props) {
         ||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))
         ||voices.find(v=>/urdu/i.test(v.name))
         ||voices.find(v=>v.lang.toLowerCase()==="hi-in");
-      if(voice){u.voice=voice;u.lang=voice.lang;}
-      else u.lang="ur-PK";
-      u.rate=0.88;
-      u.pitch=1;
-      u.volume=1;
+      if(voice){u.voice=voice;u.lang=voice.lang;} else u.lang="ur-PK";
+      u.rate=0.9; u.pitch=1; u.volume=1;
       if(onEnd)u.onend=onEnd;
       synth.speak(u);
     };
     if(synth.getVoices().length)speakNow();
     else {
-      const fallback=window.setTimeout(speakNow,700);
-      synth.onvoiceschanged=()=>{window.clearTimeout(fallback);synth.onvoiceschanged=null;speakNow();};
+      let done=false;
+      const fallback=window.setTimeout(()=>{if(!done){done=true;speakNow();}},1200);
+      synth.onvoiceschanged=()=>{if(!done){done=true;window.clearTimeout(fallback);synth.onvoiceschanged=null;speakNow();}};
     }
-  };
-  const makeRecognition=()=> {
-    const C=(window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition;
-    if(!C){setMessage("Is browser mein voice recognition available nahi. Aap form manually fill kar sakte hain.");return null;}
-    const r=new C(); r.lang="ur-PK"; r.interimResults=false; r.maxAlternatives=1; recognitionRef.current=r; return r;
   };
   const listen=(handler:(answer:string)=>void)=>{
-    const r=makeRecognition(); if(!r)return;
-    r.onresult=e=>{setListening(false);handler(e.results[0]?.[0]?.transcript?.trim()||"");};
-    r.onerror=()=>{setListening(false);setMessage("Microphone permission dein ya details manually type karein.");};
-    r.onend=()=>setListening(false);
-    try{r.start();setListening(true);}catch{setListening(false);setMessage("Microphone abhi start nahi ho saka. Browser permission check karein.");}
+    const C=(window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition;
+    if(!C){setListening(false);setMessage("Is browser mein voice recognition supported nahi. Neeche diye gaye buttons ya form manually use karein.");return false;}
+    try{
+      const r=new C(); recognitionRef.current=r;
+      r.lang="ur-PK"; r.interimResults=false; r.maxAlternatives=3;
+      r.onresult=e=>{setListening(false);handler(e.results[0]?.[0]?.transcript?.trim()||"");};
+      r.onerror=()=>{setListening(false);setMessage("Microphone allow karein. Agar voice kaam na kare to form manually fill kar sakte hain.");};
+      r.onend=()=>setListening(false);
+      r.start(); setListening(true); return true;
+    }catch{
+      setListening(false);setMessage("Microphone start nahi hua. Browser permission allow karein ya form manually fill karein.");return false;
+    }
   };
-  const askQuestion=(index:number)=>{
+  const askQuestion=(index:number,fromClick=false)=>{
     if(index>=questions.length){
-      setFinished(true);
-      const summary=[props.name,props.phone,props.address,props.transport].filter(Boolean).join(", ");
-      setMessage("Aap ki details form mein bhar di gayi hain: "+summary);
+      setFinished(true);setShowChoice(false);
+      setMessage("Aap ki details form mein bhar di gayi hain. Barah-e-karam check kar lein.");
       speak("Aap ki maloomat form mein bhar di gayi hain. Barah e karam check kar lein aur phir WhatsApp par order bhejein.");return;
     }
-    setMessage(questions[index].prompt);
-    speak(questions[index].prompt,()=>listen(answer=>{
+    const prompt=questions[index].prompt;
+    setMessage(prompt);
+    const onAnswer=(answer:string)=>{
       if(!answer){setMessage("Jawab samajh nahi aaya. Dobara koshish karein.");return;}
       if(index===0)props.setName(answer);
       if(index===1)props.setPhone(answer);
       if(index===2)props.setAddress(answer);
       if(index===3)props.setTransport(answer);
-      // Give React state a moment to update before the next prompt.
-      window.setTimeout(()=>askQuestion(index+1),450);
-    }));
+      window.setTimeout(()=>askQuestion(index+1),350);
+    };
+    if(fromClick){
+      listen(onAnswer);
+      speak(prompt);
+    } else speak(prompt,()=>listen(onAnswer));
   };
-  const beginDetails=()=>{setDeclined(false);setFinished(false);setStarted(true);askQuestion(0);};
+  const beginDetails=(fromClick=true)=>{setDeclined(false);setFinished(false);setStarted(true);setShowChoice(false);askQuestion(0,fromClick);};
+  const decline=()=>{recognitionRef.current?.stop();setListening(false);setDeclined(true);setShowChoice(false);setMessage("Theek hai. Aap khud form fill kar sakte hain.");speak("Theek hai. Aap khud form fill kar sakte hain. Allah Hafiz.");};
   useEffect(()=>{
     if(!props.active)return;
     if(props.page==="products" && pageRef.current!=="products" && !started && !declined){
-      pageRef.current="products";
-      setMessage("Assalam o Alaikum. Kya aap chahte hain ke main aap ka order form bharne mein madad karoon? Ji ya nahi kahein.");
-      speak("Assalam o Alaikum. Kya aap chahte hain ke main aap ka order form bharne mein madad karoon? Ji ya nahi kahein.",()=>listen(answer=>{
+      pageRef.current="products";setShowChoice(true);
+      const prompt="Assalam o Alaikum. Kya aap chahte hain ke main aap ka order form bharne mein madad karoon? Ji ya nahi kahein.";
+      setMessage(prompt);
+      speak(prompt,()=>listen(answer=>{
         const normalized=answer.toLowerCase();
-        if(/nahi|nahin|no|khud|خود|نہیں/.test(normalized)){
-          setDeclined(true);setMessage("Theek hai. Aap khud form fill kar sakte hain. Voice assistant band kar diya gaya hai.");speak("Theek hai. Aap khud form fill kar sakte hain. Allah Hafiz.");
-        } else if(/haan|han|ji|yes|جی|ہاں/.test(normalized)){beginDetails();}
-        else {setMessage("Maazrat, samajh nahi aaya. Ji ya nahi kahein.");speak("Ji ya nahi kahein.",()=>listen(a=>{if(/nahi|nahin|no|خود|نہیں/i.test(a)){setDeclined(true);setMessage("Theek hai. Aap khud form fill kar sakte hain.");}else beginDetails();}));}
+        if(/nahi|nahin|no|khud|نہیں/.test(normalized))decline();
+        else if(/haan|han|ji|yes|جی|ہاں/.test(normalized))beginDetails(false);
+        else {setMessage("Maazrat, samajh nahi aaya. Neeche Ji ya Nahi ka button dabayein.");setShowChoice(true);}
       }));
     }
-    if(props.page==="home")pageRef.current="home";
-    return ()=>{};
+    if(props.page==="home"){pageRef.current="home";setShowChoice(false);}
   },[props.active,props.page]);
+  useEffect(()=>()=>{recognitionRef.current?.stop();if("speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
   if(!props.active || declined)return null;
+  const buttonStyle={border:"1px solid #c7a56b",borderRadius:10,padding:"11px 15px",fontWeight:700,cursor:"pointer",background:"#fff",color:"#172b42",fontSize:14} as const;
   return <section className="order-voice-assistant" aria-label="Roman Urdu voice order assistant">
     <div className="order-voice-copy"><span><Volume2 size={16}/> ROMAN URDU VOICE ASSISTANT</span><p>{message}</p><small>Jawabat checkout form mein fill honge. Aap har detail manually edit bhi kar sakte hain.</small></div>
     <div className="order-voice-actions">
-      {!started && props.page==="cart" && <button type="button" onClick={beginDetails}><Mic size={17}/> Voice se details bharein</button>}
+      {showChoice && <><button type="button" style={buttonStyle} onClick={()=>beginDetails(true)}><Mic size={16}/> Ji, madad karein</button><button type="button" style={buttonStyle} onClick={decline}>Nahi, main khud bharunga</button></>}
+      {started && !finished && !listening && <button type="button" style={buttonStyle} onClick={()=>{const idx=questions.findIndex(q=>q.prompt===message);askQuestion(Math.max(0,idx),true);}}><Mic size={16}/> Dobara bolne ke liye tap karein</button>}
       {listening && <button type="button" className="order-voice-stop" onClick={()=>{recognitionRef.current?.stop();setListening(false);}}><MicOff size={16}/> Stop</button>}
-      {finished && <button type="button" onClick={()=>{setFinished(false);setStarted(false);beginDetails();}}>Dobara shuru karein</button>}
+      {finished && <button type="button" style={buttonStyle} onClick={()=>beginDetails(true)}>Dobara shuru karein</button>}
     </div>
   </section>;
 }
