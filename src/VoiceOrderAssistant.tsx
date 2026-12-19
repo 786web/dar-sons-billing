@@ -41,7 +41,6 @@ export default function VoiceOrderAssistant(props: Props) {
   const speak=(text:string,onEnd?:()=>void)=>{
     if(!("speechSynthesis" in window)){onEnd?.();return;}
     const synth=window.speechSynthesis;
-    synth.cancel();
     const speakNow=()=>{
       const u=new SpeechSynthesisUtterance(text);
       const voices=synth.getVoices();
@@ -51,6 +50,7 @@ export default function VoiceOrderAssistant(props: Props) {
       if(voice){u.voice=voice;u.lang=voice.lang;} else u.lang="ur-PK";
       u.rate=0.90; u.pitch=1.02; u.volume=1;
       if(onEnd)u.onend=onEnd;
+      u.onerror=()=>{onEnd?.();};
       synth.speak(u);
     };
     if(synth.getVoices().length)speakNow();
@@ -90,10 +90,9 @@ export default function VoiceOrderAssistant(props: Props) {
       if(index===3)props.setTransport(answer);
       window.setTimeout(()=>askQuestion(index+1),350);
     };
-    if(fromClick){
-      listen(onAnswer);
-      speak(prompt);
-    } else speak(prompt,()=>listen(onAnswer));
+    // Speak the question first; start listening only after the prompt finishes.
+    // This avoids the microphone capturing the assistant's own voice.
+    speak(prompt,()=>listen(onAnswer));
   };
   const beginDetails=(fromClick=true)=>{setDeclined(false);setFinished(false);setStarted(true);setShowChoice(false);askQuestion(0,fromClick);};
   const decline=()=>{recognitionRef.current?.stop();setListening(false);setDeclined(true);setShowChoice(false);setMessage("Theek hai. Aap khud form fill kar sakte hain.");speak("ٹھیک ہے۔ آپ خود فارم پُر کر سکتے ہیں۔ اللہ حافظ۔");};
@@ -106,7 +105,7 @@ export default function VoiceOrderAssistant(props: Props) {
     }
     if(props.page==="home"){pageRef.current="home";setShowChoice(false);}
   },[props.active,props.page]);
-  useEffect(()=>()=>{recognitionRef.current?.stop();if("speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
+  useEffect(()=>()=>{recognitionRef.current?.stop();},[]);
   if(!props.active || declined)return null;
   const buttonStyle={border:"1px solid #c7a56b",borderRadius:10,padding:"11px 15px",fontWeight:700,cursor:"pointer",background:"#fff",color:"#172b42",fontSize:14} as const;
   return <section className="order-voice-assistant" aria-label="Roman Urdu voice order assistant">
