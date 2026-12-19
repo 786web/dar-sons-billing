@@ -82,13 +82,29 @@ export default function VoiceOrderAssistant(props: Props) {
     }
     const prompt=questions[index].prompt;
     setMessage(prompt);
-    const onAnswer=(answer:string)=>{
+    const onAnswer=async(answer:string)=>{
       if(!answer){setMessage("Jawab samajh nahi aaya. Dobara koshish karein.");return;}
+      const field=questions[index].key;
+      try {
+        const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({field,answer})});
+        if(response.ok){
+          const data=await response.json();
+          const value=typeof data.value==="string"&&data.value.trim()?data.value.trim():answer;
+          if(index===0)props.setName(value);
+          if(index===1)props.setPhone(value);
+          if(index===2)props.setAddress(value);
+          if(index===3)props.setTransport(value);
+          const reply=typeof data.reply==="string"&&data.reply.trim()?data.reply:"Shukriya. Agli detail batayein.";
+          setMessage(reply); speak(reply,()=>window.setTimeout(()=>askQuestion(index+1),250));
+          return;
+        }
+      } catch {}
       if(index===0)props.setName(answer);
       if(index===1)props.setPhone(answer);
       if(index===2)props.setAddress(answer);
       if(index===3)props.setTransport(answer);
-      window.setTimeout(()=>askQuestion(index+1),350);
+      const fallback="Shukriya. Agli detail batayein.";
+      setMessage(fallback); speak(fallback,()=>window.setTimeout(()=>askQuestion(index+1),250));
     };
     // Speak the question first; start listening only after the prompt finishes.
     // This avoids the microphone capturing the assistant's own voice.
