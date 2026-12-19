@@ -101,17 +101,7 @@ function App(){
  const add=(id:string)=>setCart(old=>({...old,[id]:(old[id]||0)+1}));
  const change=(id:string,n:number)=>setCart(old=>{const next={...old};if(n<=0)delete next[id];else next[id]=n;return next;});
  const openCatalogue=()=>{
-  // Do not cancel or interrupt the opening welcome if it has not played yet.
-  if(!welcomeStartedRef.current&&!welcomeFinishedRef.current)speakWelcome();
-  else if("speechSynthesis" in window){
-   const synth=window.speechSynthesis;
-   const utterance=new SpeechSynthesisUtterance("کیٹلاگ میں خوش آمدید۔ کیا آپ چاہیں گے کہ میں آپ کا آرڈر فارم بھرنے میں مدد کروں؟");
-   const voices=synth.getVoices();
-   const urduVoice=voices.find(v=>v.lang.toLowerCase()==="ur-pk")||voices.find(v=>v.lang.toLowerCase().startsWith("ur"))||voices.find(v=>/urdu/i.test(v.name));
-   if(urduVoice){utterance.voice=urduVoice;utterance.lang=urduVoice.lang;}else{utterance.lang="ur-PK";}
-   utterance.rate=0.88;utterance.pitch=1.02;utterance.volume=1;
-   synth.speak(utterance);
-  }
+  // VoiceOrderAssistant speaks the catalogue greeting on page entry.
   setPage("products");
  };
  const downloadInvoice=()=>{
